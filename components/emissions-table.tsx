@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import {
   Table,
   TableBody,
@@ -10,13 +10,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getPlayerEmissions, getTeamEmissions } from "@/lib/emissions-data";
+import { getPlayerEmissions, getTeamEmissions, type TravelEntry } from "@/lib/emissions-data";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
-export function EmissionsTable() {
+export function EmissionsTable({
+  trips,
+  showPractice = true,
+}: {
+  trips: TravelEntry[];
+  showPractice?: boolean;
+}) {
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
-  const playerData = getPlayerEmissions();
-  const teamData = getTeamEmissions();
+  const playerData = getPlayerEmissions(trips);
+  const teamData = getTeamEmissions(trips);
 
   const sortedTeams = [...teamData].sort((a, b) => b.total - a.total);
 
@@ -42,6 +48,11 @@ export function EmissionsTable() {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {sortedTeams.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            No trips recorded for this selection.
+          </p>
+        ) : (
         <Table>
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
@@ -49,7 +60,9 @@ export function EmissionsTable() {
               <TableHead className="text-muted-foreground">Team</TableHead>
               <TableHead className="text-right text-muted-foreground">Players</TableHead>
               <TableHead className="text-right text-muted-foreground">Tournament CO₂</TableHead>
-              <TableHead className="text-right text-muted-foreground">Practice CO₂</TableHead>
+              {showPractice && (
+                <TableHead className="text-right text-muted-foreground">Practice CO₂</TableHead>
+              )}
               <TableHead className="text-right text-muted-foreground">Total CO₂</TableHead>
               <TableHead className="text-right text-muted-foreground">Avg per Player</TableHead>
               <TableHead className="text-right text-muted-foreground">Last Updated</TableHead>
@@ -63,9 +76,8 @@ export function EmissionsTable() {
                 .sort((a, b) => b.total - a.total);
 
               return (
-                <>
+                <Fragment key={team.id}>
                   <TableRow
-                    key={team.id}
                     className="border-border cursor-pointer hover:bg-muted/50 transition-colors"
                     onClick={() => toggleTeam(team.id)}
                   >
@@ -95,9 +107,11 @@ export function EmissionsTable() {
                     <TableCell className="text-right text-foreground">
                       {team.tournament.toFixed(2)} kg
                     </TableCell>
-                    <TableCell className="text-right text-foreground">
-                      {team.practice.toFixed(2)} kg
-                    </TableCell>
+                    {showPractice && (
+                      <TableCell className="text-right text-foreground">
+                        {team.practice.toFixed(2)} kg
+                      </TableCell>
+                    )}
                     <TableCell className="text-right font-semibold text-primary">
                       {team.total.toFixed(2)} kg
                     </TableCell>
@@ -139,9 +153,11 @@ export function EmissionsTable() {
                         <TableCell className="text-right text-foreground">
                           {player.tournament.toFixed(2)} kg
                         </TableCell>
-                        <TableCell className="text-right text-foreground">
-                          {player.practice.toFixed(2)} kg
-                        </TableCell>
+                        {showPractice && (
+                          <TableCell className="text-right text-foreground">
+                            {player.practice.toFixed(2)} kg
+                          </TableCell>
+                        )}
                         <TableCell className="text-right font-medium text-chart-3">
                           {player.total.toFixed(2)} kg
                         </TableCell>
@@ -151,11 +167,12 @@ export function EmissionsTable() {
                         </TableCell>
                       </TableRow>
                     ))}
-                </>
+                </Fragment>
               );
             })}
           </TableBody>
         </Table>
+        )}
       </CardContent>
     </Card>
   );

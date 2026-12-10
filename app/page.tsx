@@ -4,11 +4,16 @@ import { SummaryStats } from "@/components/summary-stats";
 import { EmissionsTable } from "@/components/emissions-table";
 import { InfoSection } from "@/components/info-section";
 import { TripForm } from "@/components/trip-form";
+import { DashboardFilters } from "@/components/dashboard-filters";
+import { ALL, filterTrips, type TripFilter } from "@/lib/emissions-data";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 export default function Home() {
   const [tab, setTab] = useState("dashboard");
+  const [filter, setFilter] = useState<TripFilter>({ season: ALL, tournament: ALL });
+  const trips = useMemo(() => filterTrips(filter), [filter]);
+  const tournamentSelected = filter.tournament !== ALL;
 
   return (
     <div className="min-h-screen bg-background">
@@ -75,16 +80,21 @@ export default function Home() {
             <InfoSection />
           </section>
 
+          {/* Filters */}
+          <section>
+            <DashboardFilters filter={filter} onChange={setFilter} />
+          </section>
+
           {/* Summary Stats */}
           <section>
             <h2 className="mb-4 text-lg font-semibold text-foreground">Overview</h2>
-            <SummaryStats />
+            <SummaryStats trips={trips} />
           </section>
 
           {/* Emissions Table */}
           <section>
             <h2 className="mb-4 text-lg font-semibold text-foreground">Emissions Breakdown</h2>
-            <EmissionsTable />
+            <EmissionsTable trips={trips} showPractice={!tournamentSelected} />
           </section>
 
           {/* Data Note */}

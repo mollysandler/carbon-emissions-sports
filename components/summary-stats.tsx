@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getSummaryStats } from "@/lib/emissions-data";
+import { getSummaryStats, type TravelEntry } from "@/lib/emissions-data";
 
 const icons = {
   leaf: (
@@ -27,8 +27,8 @@ const icons = {
   ),
 };
 
-export function SummaryStats() {
-  const stats = getSummaryStats();
+export function SummaryStats({ trips }: { trips: TravelEntry[] }) {
+  const stats = getSummaryStats(trips);
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -78,7 +78,7 @@ export function SummaryStats() {
             {stats.avgCarpoolSize.toFixed(1)} people
           </div>
           <p className="text-xs text-muted-foreground">
-            {stats.playerCount} players total
+            {stats.playerCount} players traveled
           </p>
         </CardContent>
       </Card>
@@ -92,10 +92,10 @@ export function SummaryStats() {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-foreground">
-            {stats.teamCount} teams
+            {stats.teamCount} {stats.teamCount === 1 ? "team" : "teams"}
           </div>
           <p className="text-xs text-muted-foreground">
-            {stats.playerCount} total players
+            {stats.playerCount} players
           </p>
         </CardContent>
       </Card>
