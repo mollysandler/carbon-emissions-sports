@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   title: "Take Action | CO2 Emissions Tracker",
 };
 
+// Render per request so the form opens as soon as the sheet env vars are set
+export const dynamic = "force-dynamic";
+
 export default function TakeActionPage() {
   return (
     <div className="space-y-8">
