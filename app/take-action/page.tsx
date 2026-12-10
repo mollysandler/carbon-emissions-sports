@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { OffsetLeaderboard } from "@/components/offset-leaderboard";
 import { OffsetLinks } from "@/components/offset-links";
-import { actionFormConfigured } from "@/lib/climate-actions";
+import { sheetConfigured } from "@/lib/sheet";
 
 export const metadata: Metadata = {
   title: "Take Action | CO2 Emissions Tracker",
@@ -24,7 +24,7 @@ export default function TakeActionPage() {
 
       <section className="grid gap-8 lg:grid-cols-5">
         <div className="lg:col-span-3">
-          <ActionForm open={actionFormConfigured()} />
+          <ActionForm open={sheetConfigured()} />
         </div>
         <div className="lg:col-span-2">
           <OffsetLinks />

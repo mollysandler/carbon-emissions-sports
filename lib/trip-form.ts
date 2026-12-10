@@ -1,9 +1,7 @@
-// Shared definition of the "Ultimate Climate Tracker" Google Form.
-// Submissions from the site are forwarded to this form, so responses land in
-// the same linked Google Sheet as responses submitted on Google Forms itself.
-//
-// If a question is added, removed or renamed in the Google Form, its entry IDs
-// may change: update GOOGLE_FORM_ENTRIES to match.
+// The trip form's questions and options, matching the "Ultimate Climate
+// Tracker" Google Form. Site submissions are saved to the "Trips (website)" tab
+// of the responses spreadsheet (see lib/sheet.ts). Until that's set up, they
+// fall back to this Google Form, using the entry IDs below.
 
 export const GOOGLE_FORM_ID =
   "1FAIpQLSdULQIqoF2R8MwchOeh-ZVOBUE0ZmBFcplaqd8D-av-7uAnPA";
@@ -40,4 +38,8 @@ export interface TripSubmission {
   vehicleCategory: string; // one of VEHICLE_CATEGORIES, or OTHER_OPTION
   vehicleCategoryOther?: string;
   peopleInVehicle: string; // one of PEOPLE_IN_VEHICLE
+  // Filled in when the driver picks their car from EPA data
+  vehicle?: string;
+  vehicleMpg?: string;
+  vehicleCo2?: string;
 }

@@ -7,6 +7,7 @@ import {
   submitGoogleForm,
   text,
 } from "@/lib/google-form";
+import { appendToSheet, sheetConfigured } from "@/lib/sheet";
 import {
   GOOGLE_FORM_ENTRIES as E,
   GOOGLE_FORM_ID,
@@ -46,6 +47,10 @@ function validate(body: Partial<TripSubmission>): string | null {
   return null;
 }
 
+// A choice answer as written in the sheet: the option, or the "Other" text
+const choice = (value: string, other: unknown) =>
+  value === OTHER_OPTION ? text(other) : value;
+
 export async function POST(request: Request) {
   let body: Partial<TripSubmission>;
   try {
@@ -57,17 +62,38 @@ export async function POST(request: Request) {
   const error = validate(body);
   if (error) return NextResponse.json({ error }, { status: 400 });
 
-  const params = new URLSearchParams();
-  params.append(E.team, text(body.team));
-  params.append(E.driverName, text(body.driverName));
-  appendDate(params, E.startDate, text(body.startDate));
-  appendDate(params, E.endDate, text(body.endDate));
-  appendChoice(params, E.travelReason, text(body.travelReason), body.travelReasonOther);
-  params.append(E.stops, text(body.stops));
-  appendChoice(params, E.vehicleCategory, text(body.vehicleCategory), body.vehicleCategoryOther);
-  params.append(E.peopleInVehicle, text(body.peopleInVehicle));
+  let submitError: string | null;
 
-  const submitError = await submitGoogleForm(GOOGLE_FORM_ID, params);
+  if (sheetConfigured()) {
+    // The "Trips (website)" tab. The first 8 columns match the Google Form's
+    // questions so the two can be combined.
+    submitError = await appendToSheet("trip", {
+      Team: text(body.team),
+      "Driver Name": text(body.driverName),
+      "Travel Start Date": text(body.startDate),
+      "Travel End Date": text(body.endDate),
+      "Overall Travel Reason": choice(text(body.travelReason), body.travelReasonOther),
+      "Stops in Order": text(body.stops),
+      "Vehicle Category": choice(text(body.vehicleCategory), body.vehicleCategoryOther),
+      "Average number of people in vehicle": text(body.peopleInVehicle),
+      "Vehicle (EPA)": text(body.vehicle),
+      "Combined MPG (EPA)": text(body.vehicleMpg),
+      "Tailpipe CO₂ g/mile (EPA)": text(body.vehicleCo2),
+    });
+  } else {
+    // Fallback until the sheet script is set up: the original Google Form
+    const params = new URLSearchParams();
+    params.append(E.team, text(body.team));
+    params.append(E.driverName, text(body.driverName));
+    appendDate(params, E.startDate, text(body.startDate));
+    appendDate(params, E.endDate, text(body.endDate));
+    appendChoice(params, E.travelReason, text(body.travelReason), body.travelReasonOther);
+    params.append(E.stops, text(body.stops));
+    appendChoice(params, E.vehicleCategory, text(body.vehicleCategory), body.vehicleCategoryOther);
+    params.append(E.peopleInVehicle, text(body.peopleInVehicle));
+    submitError = await submitGoogleForm(GOOGLE_FORM_ID, params);
+  }
+
   if (submitError) return NextResponse.json({ error: submitError }, { status: 502 });
   return NextResponse.json({ ok: true });
 }

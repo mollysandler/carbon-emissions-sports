@@ -1,19 +1,7 @@
 import { NextResponse } from "next/server";
-import {
-  DATE_RE,
-  OTHER_OPTION,
-  appendChoice,
-  appendDate,
-  submitGoogleForm,
-  text,
-} from "@/lib/google-form";
-import {
-  ACTION_FORM_ENTRIES as E,
-  ACTION_FORM_ID,
-  ACTION_TYPES,
-  actionFormConfigured,
-  type ActionSubmission,
-} from "@/lib/climate-actions";
+import { DATE_RE, OTHER_OPTION, text } from "@/lib/google-form";
+import { appendToSheet, sheetConfigured } from "@/lib/sheet";
+import { ACTION_TYPES, type ActionSubmission } from "@/lib/climate-actions";
 
 function validate(body: Partial<ActionSubmission>): string | null {
   if (!text(body.name)) return "Your name is required.";
@@ -40,7 +28,7 @@ function validate(body: Partial<ActionSubmission>): string | null {
 }
 
 export async function POST(request: Request) {
-  if (!actionFormConfigured()) {
+  if (!sheetConfigured()) {
     return NextResponse.json(
       { error: "Climate action submissions aren't open yet. Check back soon!" },
       { status: 503 },
@@ -57,17 +45,19 @@ export async function POST(request: Request) {
   const error = validate(body);
   if (error) return NextResponse.json({ error }, { status: 400 });
 
-  const params = new URLSearchParams();
-  params.append(E.name, text(body.name));
-  params.append(E.team, text(body.team));
-  appendDate(params, E.date, text(body.date));
-  appendChoice(params, E.actionType, text(body.actionType), body.actionTypeOther);
-  params.append(E.description, text(body.description));
-  params.append(E.co2Kg, text(body.co2Kg));
-  params.append(E.estimateMethod, text(body.estimateMethod));
-  params.append(E.proofLink, text(body.proofLink));
+  const type = text(body.actionType);
+  const submitError = await appendToSheet("action", {
+    Name: text(body.name),
+    Team: text(body.team),
+    "Date of Action": text(body.date),
+    "Type of Action": type === OTHER_OPTION ? text(body.actionTypeOther) : type,
+    Description: text(body.description),
+    "CO₂ Sequestered or Offset (kg)": Number(text(body.co2Kg)),
+    "How Estimated": text(body.estimateMethod),
+    "Proof Link": text(body.proofLink),
+    Status: "Pending review",
+  });
 
-  const submitError = await submitGoogleForm(ACTION_FORM_ID, params);
   if (submitError) return NextResponse.json({ error: submitError }, { status: 502 });
   return NextResponse.json({ ok: true });
 }

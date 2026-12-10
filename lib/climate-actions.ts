@@ -1,29 +1,9 @@
 import { getTeamEmissions } from "./emissions-data";
 
 // ---- Submission form ----
-// Climate-action claims are forwarded to a Google Form, the same way trips are.
-// To turn submissions on: create the Google Form with the questions below, then
-// fill in its ID (from the form's /d/e/<ID>/viewform link) and each question's
-// entry ID. Until then the form tells people submissions aren't open yet.
+// Claims are saved to the "Climate Actions (website)" tab of the responses
+// spreadsheet (see lib/sheet.ts), marked "Pending review".
 
-export const ACTION_FORM_ID = "";
-
-export const ACTION_FORM_ENTRIES = {
-  name: "", // Short answer: Your Name
-  team: "", // Short answer: Team
-  date: "", // Date (with year): Date of Action
-  actionType: "", // Multiple choice, with "Other": Type of Action
-  description: "", // Paragraph: What did you do?
-  co2Kg: "", // Short answer: CO₂ sequestered or offset (kg)
-  estimateMethod: "", // Short answer: How did you estimate it?
-  proofLink: "", // Short answer: Link to photo or receipt
-} as const;
-
-export function actionFormConfigured(): boolean {
-  return Boolean(ACTION_FORM_ID) && Object.values(ACTION_FORM_ENTRIES).every(Boolean);
-}
-
-// Choice values must match the Google Form's options exactly.
 export const ACTION_TYPES = [
   "Tree planting",
   "Habitat restoration or cleanup",
@@ -47,7 +27,7 @@ export interface ActionSubmission {
 }
 
 // ---- Approved actions ----
-// Copy reviewed submissions from the responses spreadsheet here. Only actions
+// Copy reviewed submissions from the "Climate Actions (website)" tab here. Only actions
 // listed here count toward the leaderboard. `team` must match a team name in
 // lib/emissions-data.ts for its offsets to be set against that team's travel.
 

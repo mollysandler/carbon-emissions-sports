@@ -13,7 +13,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { StopsInput, formatStops } from "@/components/stops-input";
+import { VehiclePicker } from "@/components/vehicle-picker";
+import { vehicleCategoryFor, vehicleLabel, type VehicleInfo } from "@/lib/vehicles";
 import {
   OTHER_OPTION,
   PEOPLE_IN_VEHICLE,
@@ -90,9 +92,29 @@ export function TripForm() {
   const [form, setForm] = useState<TripSubmission>(EMPTY);
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
+  const [vehicle, setVehicle] = useState<VehicleInfo | null>(null);
+  const [stops, setStops] = useState<string[]>([""]);
 
   const set = <K extends keyof TripSubmission>(key: K, value: TripSubmission[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
+
+  // Picking a car from EPA data fills in the vehicle category and details
+  function pickVehicle(v: VehicleInfo | null) {
+    setVehicle(v);
+    if (!v) {
+      setForm((f) => ({ ...f, vehicle: "", vehicleMpg: "", vehicleCo2: "" }));
+      return;
+    }
+    const { category, other } = vehicleCategoryFor(v);
+    setForm((f) => ({
+      ...f,
+      vehicleCategory: category,
+      vehicleCategoryOther: other || f.vehicleCategoryOther,
+      vehicle: vehicleLabel(v),
+      vehicleMpg: String(v.combinedMpg),
+      vehicleCo2: String(Math.round(v.co2GramsPerMile)),
+    }));
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -102,12 +124,14 @@ export function TripForm() {
       const res = await fetch("/api/log-trip", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, stops: formatStops(stops) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
       setStatus("success");
       setForm(EMPTY);
+      setVehicle(null);
+      setStops([""]);
     } catch (err) {
       setStatus("error");
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -206,14 +230,10 @@ export function TripForm() {
             <Label htmlFor="stops">
               Stops in Order<Required />
             </Label>
-            <Textarea
-              id="stops"
-              required
-              rows={4}
-              value={form.stops}
-              onChange={(e) => set("stops", e.target.value)}
-            />
+            <StopsInput stops={stops} onChange={setStops} />
           </div>
+
+          <VehiclePicker vehicle={vehicle} onChange={pickVehicle} />
 
           <div className="space-y-3">
             <Label>
