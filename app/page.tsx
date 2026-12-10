@@ -3,8 +3,13 @@
 import { SummaryStats } from "@/components/summary-stats";
 import { EmissionsTable } from "@/components/emissions-table";
 import { InfoSection } from "@/components/info-section";
+import { TripForm } from "@/components/trip-form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useState } from "react";
 
 export default function Home() {
+  const [tab, setTab] = useState("dashboard");
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -41,21 +46,30 @@ export default function Home() {
                 </p>
               </div>
             </div>
-            <a
-              href="https://forms.gle/REPLACE_WITH_REAL_FORM"
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => setTab("log")}
               className="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              Apply Here
-            </a>
+              Log a Trip
+            </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="space-y-8">
+        <Tabs value={tab} onValueChange={setTab} className="gap-8">
+          <TabsList>
+            <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+            <TabsTrigger value="log">Log a Trip</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="log">
+            <TripForm />
+          </TabsContent>
+
+          <TabsContent value="dashboard" className="space-y-8">
           {/* Info Section */}
           <section>
             <InfoSection />
@@ -80,7 +94,8 @@ export default function Home() {
               Replace the values in <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">lib/emissions-data.ts</code> with your actual travel records.
             </p>
           </section>
-        </div>
+          </TabsContent>
+        </Tabs>
       </main>
 
       {/* Footer */}
