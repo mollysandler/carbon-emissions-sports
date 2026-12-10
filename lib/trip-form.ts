@@ -27,8 +27,7 @@ export const VEHICLE_CATEGORIES = [
 ] as const;
 export const PEOPLE_IN_VEHICLE = ["1", "2", "3", "4", "5", "6", "7 or more"] as const;
 
-// Value Google Forms expects when the "Other" choice is selected.
-export const OTHER_OPTION = "__other_option__";
+export { OTHER_OPTION } from "./google-form";
 
 export interface TripSubmission {
   team: string;

@@ -41,7 +41,7 @@ function Required() {
   return <span className="text-destructive"> *</span>;
 }
 
-function ChoiceWithOther({
+export function ChoiceWithOther({
   id,
   options,
   value,
