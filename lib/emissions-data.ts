@@ -55,24 +55,44 @@ export const travelData: TravelEntry[] = [
     participants: ["player-1", "player-2", "player-3", "player-4"],
   },
   {
-    id: "t2",
+    id: "t2a",
+    type: "tournament",
+    season: "2024",
+    event: "Regional Qualifier",
+    date: "2024-11-02",
+    milesOneWay: 85,
+    carpoolSize: 2,
+    participants: ["player-1", "player-2"],
+  },
+  {
+    id: "t2b",
     type: "tournament",
     season: "2024",
     event: "Regional Qualifier",
     date: "2024-11-02",
     milesOneWay: 85,
     carpoolSize: 3,
-    participants: ["player-1", "player-2", "player-5", "player-6", "player-7"],
+    participants: ["player-5", "player-6", "player-7"],
   },
   {
-    id: "t3",
+    id: "t3a",
     type: "tournament",
     season: "2024",
     event: "State Finals",
     date: "2024-11-20",
     milesOneWay: 220,
-    carpoolSize: 5,
-    participants: ["player-1", "player-2", "player-3", "player-4", "player-5", "player-6", "player-7", "player-8"],
+    carpoolSize: 3,
+    participants: ["player-1", "player-2", "player-3", "player-4"],
+  },
+  {
+    id: "t3b",
+    type: "tournament",
+    season: "2024",
+    event: "State Finals",
+    date: "2024-11-20",
+    milesOneWay: 220,
+    carpoolSize: 4,
+    participants: ["player-5", "player-6", "player-7", "player-8"],
   },
   // PLACEHOLDER - Practice travel
   {
@@ -125,6 +145,23 @@ export const travelData: TravelEntry[] = [
     carpoolSize: 2,
     participants: ["player-1", "player-3", "player-4", "player-5", "player-8"],
   },
+];
+
+// Tournament results, entered by hand. `tournament` and `season` must match the
+// trip data exactly. Winners can be any team name, tracked here or not.
+// The climate award is not entered: it's calculated from the trip data.
+export interface TournamentResult {
+  tournament: string;
+  season: string;
+  winner?: string;
+  spiritAward?: string;
+}
+
+// PLACEHOLDER - Replace with real results
+export const tournamentResults: TournamentResult[] = [
+  { tournament: "Fall Championship", season: "2024", winner: "Team Alpha", spiritAward: "Team Alpha" },
+  { tournament: "Regional Qualifier", season: "2024", winner: "Team Beta", spiritAward: "Team Alpha" },
+  { tournament: "State Finals", season: "2024", winner: "Team Alpha", spiritAward: "Team Beta" },
 ];
 
 // Calculate CO2 emissions in kg for a travel entry per person
@@ -249,4 +286,67 @@ export function getSummaryStats(trips: TravelEntry[] = travelData) {
     playerCount: playerEmissions.length,
     teamCount: new Set(playerEmissions.map((p) => p.team)).size,
   };
+}
+
+// ---- Tournament stats ----
+
+export interface TournamentStats {
+  tournament: string;
+  season: string;
+  date: string; // first trip date
+  winner?: string;
+  spiritAward?: string;
+  // Team(s) with the lowest average CO2 per traveling player. Empty when
+  // fewer than two tracked teams traveled, since there's nothing to compare.
+  climateAward: { teams: string[]; avgPerPlayer: number } | null;
+  totalCO2: number;
+  teamCount: number;
+  playerCount: number;
+}
+
+export function getTournamentStats(filter: TripFilter): TournamentStats[] {
+  return getTournaments(filter.season)
+    .filter((name) => filter.tournament === ALL || name === filter.tournament)
+    .flatMap((name) => {
+      // The same tournament name can recur across seasons: one row per season
+      const seasons = [
+        ...new Set(
+          travelData
+            .filter((t) => t.type === "tournament" && t.event === name)
+            .map((t) => t.season)
+            .filter((s) => filter.season === ALL || s === filter.season),
+        ),
+      ];
+      return seasons.map((season) => {
+        const trips = filterTrips({ season, tournament: name });
+        const teamStats = getTeamEmissions(trips);
+        const result = tournamentResults.find(
+          (r) => r.tournament === name && r.season === season,
+        );
+
+        let climateAward: TournamentStats["climateAward"] = null;
+        if (teamStats.length >= 2) {
+          const lowest = Math.min(...teamStats.map((t) => t.avgPerPlayer));
+          climateAward = {
+            teams: teamStats
+              .filter((t) => Math.abs(t.avgPerPlayer - lowest) < 1e-9)
+              .map((t) => t.name),
+            avgPerPlayer: lowest,
+          };
+        }
+
+        return {
+          tournament: name,
+          season,
+          date: trips.reduce((d, t) => (!d || t.date < d ? t.date : d), ""),
+          winner: result?.winner,
+          spiritAward: result?.spiritAward,
+          climateAward,
+          totalCO2: teamStats.reduce((sum, t) => sum + t.total, 0),
+          teamCount: teamStats.length,
+          playerCount: teamStats.reduce((sum, t) => sum + t.playerCount, 0),
+        };
+      });
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
 }

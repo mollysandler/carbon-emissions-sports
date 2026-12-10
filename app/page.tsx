@@ -5,6 +5,7 @@ import { EmissionsTable } from "@/components/emissions-table";
 import { InfoSection } from "@/components/info-section";
 import { TripForm } from "@/components/trip-form";
 import { DashboardFilters } from "@/components/dashboard-filters";
+import { TournamentStats } from "@/components/tournament-stats";
 import { ALL, filterTrips, type TripFilter } from "@/lib/emissions-data";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMemo, useState } from "react";
@@ -95,6 +96,12 @@ export default function Home() {
           <section>
             <h2 className="mb-4 text-lg font-semibold text-foreground">Emissions Breakdown</h2>
             <EmissionsTable trips={trips} showPractice={!tournamentSelected} />
+          </section>
+
+          {/* Tournament Results */}
+          <section>
+            <h2 className="mb-4 text-lg font-semibold text-foreground">Tournaments</h2>
+            <TournamentStats filter={filter} />
           </section>
 
           {/* Data Note */}
