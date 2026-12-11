@@ -1,6 +1,10 @@
 import { getTeamEmissions } from "./emissions-data";
 
 // ---- Submission form ----
+// Set to true when the climate action program launches. While false, the form
+// shows "not open yet" and the server rejects submissions.
+export const ACTION_SUBMISSIONS_OPEN = false;
+
 // Claims are saved to the "Climate Actions (website)" tab of the responses
 // spreadsheet (see lib/sheet.ts), marked "Pending review".
 

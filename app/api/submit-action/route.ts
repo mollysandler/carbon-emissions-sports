@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { DATE_RE, OTHER_OPTION, text } from "@/lib/google-form";
 import { appendToSheet, sheetConfigured } from "@/lib/sheet";
-import { ACTION_TYPES, type ActionSubmission } from "@/lib/climate-actions";
+import { ACTION_SUBMISSIONS_OPEN, ACTION_TYPES, type ActionSubmission } from "@/lib/climate-actions";
 
 function validate(body: Partial<ActionSubmission>): string | null {
   if (!text(body.name)) return "Your name is required.";
@@ -28,7 +28,7 @@ function validate(body: Partial<ActionSubmission>): string | null {
 }
 
 export async function POST(request: Request) {
-  if (!sheetConfigured()) {
+  if (!ACTION_SUBMISSIONS_OPEN || !sheetConfigured()) {
     return NextResponse.json(
       { error: "Climate action submissions aren't open yet. Check back soon!" },
       { status: 503 },
