@@ -15,12 +15,11 @@ import {
 } from "@/components/ui/select";
 import { StopsInput, formatStops } from "@/components/stops-input";
 import { VehiclePicker } from "@/components/vehicle-picker";
-import { vehicleCategoryFor, vehicleLabel, type VehicleInfo } from "@/lib/vehicles";
+import { fuelLabel, vehicleLabel, type VehicleInfo } from "@/lib/vehicles";
 import {
   OTHER_OPTION,
   PEOPLE_IN_VEHICLE,
   TRAVEL_REASONS,
-  VEHICLE_CATEGORIES,
   type TripSubmission,
 } from "@/lib/trip-form";
 
@@ -32,10 +31,14 @@ const EMPTY: TripSubmission = {
   travelReason: "",
   travelReasonOther: "",
   stops: "",
-  vehicleCategory: "",
-  vehicleCategoryOther: "",
   peopleInVehicle: "",
+  vehicle: "",
+  vehicleFuel: "",
+  vehicleMpg: "",
+  vehicleCo2: "",
 };
+
+const NO_VEHICLE = { vehicle: "", vehicleFuel: "", vehicleMpg: "", vehicleCo2: "" };
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -94,30 +97,40 @@ export function TripForm() {
   const [error, setError] = useState("");
   const [vehicle, setVehicle] = useState<VehicleInfo | null>(null);
   const [stops, setStops] = useState<string[]>([""]);
+  const [typeVehicle, setTypeVehicle] = useState(false); // car typed in, not picked
 
   const set = <K extends keyof TripSubmission>(key: K, value: TripSubmission[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  // Picking a car from EPA data fills in the vehicle category and details
+  // Picking a car from EPA data fills in its fuel, MPG and CO₂
   function pickVehicle(v: VehicleInfo | null) {
     setVehicle(v);
-    if (!v) {
-      setForm((f) => ({ ...f, vehicle: "", vehicleMpg: "", vehicleCo2: "" }));
-      return;
-    }
-    const { category, other } = vehicleCategoryFor(v);
     setForm((f) => ({
       ...f,
-      vehicleCategory: category,
-      vehicleCategoryOther: other || f.vehicleCategoryOther,
-      vehicle: vehicleLabel(v),
-      vehicleMpg: String(v.combinedMpg),
-      vehicleCo2: String(Math.round(v.co2GramsPerMile)),
+      ...(v
+        ? {
+            vehicle: vehicleLabel(v),
+            vehicleFuel: fuelLabel(v),
+            vehicleMpg: String(v.combinedMpg),
+            vehicleCo2: String(Math.round(v.co2GramsPerMile)),
+          }
+        : NO_VEHICLE),
     }));
+  }
+
+  function switchVehicleMode(typed: boolean) {
+    setTypeVehicle(typed);
+    setVehicle(null);
+    setForm((f) => ({ ...f, ...NO_VEHICLE }));
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!form.vehicle.trim()) {
+      setStatus("error");
+      setError("Please pick your car, or type it in.");
+      return;
+    }
     setStatus("submitting");
     setError("");
     try {
@@ -131,6 +144,7 @@ export function TripForm() {
       setStatus("success");
       setForm(EMPTY);
       setVehicle(null);
+      setTypeVehicle(false);
       setStops([""]);
     } catch (err) {
       setStatus("error");
@@ -233,20 +247,39 @@ export function TripForm() {
             <StopsInput stops={stops} onChange={setStops} />
           </div>
 
-          <VehiclePicker vehicle={vehicle} onChange={pickVehicle} />
-
-          <div className="space-y-3">
-            <Label>
-              Vehicle Category<Required />
+          <div className="space-y-2">
+            <Label htmlFor={typeVehicle ? "vehicleTyped" : "vehicle-year"}>
+              Your Car<Required />
             </Label>
-            <ChoiceWithOther
-              id="vehicleCategory"
-              options={VEHICLE_CATEGORIES}
-              value={form.vehicleCategory}
-              other={form.vehicleCategoryOther ?? ""}
-              onChange={(v) => set("vehicleCategory", v)}
-              onOtherChange={(v) => set("vehicleCategoryOther", v)}
-            />
+            {typeVehicle ? (
+              <div className="space-y-2">
+                <Input
+                  id="vehicleTyped"
+                  required
+                  placeholder="Year, make and model, e.g. 2015 Honda Fit"
+                  value={form.vehicle}
+                  onChange={(e) => set("vehicle", e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="text-xs text-primary underline-offset-4 hover:underline"
+                  onClick={() => switchVehicleMode(false)}
+                >
+                  Pick from the list instead
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <VehiclePicker vehicle={vehicle} onChange={pickVehicle} />
+                <button
+                  type="button"
+                  className="text-xs text-primary underline-offset-4 hover:underline"
+                  onClick={() => switchVehicleMode(true)}
+                >
+                  Can&apos;t find your car? Type it in
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">

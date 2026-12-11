@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { DATE_RE, OTHER_OPTION, text } from "@/lib/google-form";
+import { DATE_RE, OTHER_OPTION, text } from "@/lib/form-utils";
 import { appendToSheet, sheetConfigured } from "@/lib/sheet";
 import { ACTION_SUBMISSIONS_OPEN, ACTION_TYPES, type ActionSubmission } from "@/lib/climate-actions";
 

@@ -132,12 +132,9 @@ export function VehiclePicker({
 
   return (
     <div className="space-y-3 rounded-md border border-border bg-muted/30 p-4">
-      <div>
-        <p className="text-sm font-medium text-foreground">Find your car (optional)</p>
-        <p className="text-xs text-muted-foreground">
-          Fills in the vehicle category below using EPA fuel economy data.
-        </p>
-      </div>
+      <p className="text-xs text-muted-foreground">
+        Pick your car to record its fuel economy (EPA data).
+      </p>
 
       <div className="grid gap-3 sm:grid-cols-4">
         <MenuSelect
@@ -188,7 +185,7 @@ export function VehiclePicker({
 
       {failed && (
         <p className="text-xs text-destructive">
-          Couldn&apos;t load vehicle data right now. You can still pick a category below.
+          Couldn&apos;t load vehicle data right now. You can type your car in instead.
         </p>
       )}
 
